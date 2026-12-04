@@ -1,44 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db, User } from "@/lib/db";
+import { db, PublicUser } from "@/lib/db";
+import { getAuthenticatedSession } from "@/lib/auth";
 
+/**
+ * Retrieves the authenticated user's profile while enforcing strict object ownership
+ * (`id` query parameter must match the signed session user ID).
+ *
+ * @param request - Incoming HTTP request with optional `id` query parameter.
+ * @returns JSON response containing public profile fields (`200`), or `400`/`401`/`403`/`404`/`500`.
+ */
 export async function GET(request: NextRequest) {
   try {
-    // Only check if session_user_id cookie exists
-    const sessionCookie = request.cookies.get("session_user_id");
-    if (!sessionCookie || !sessionCookie.value) {
+    const session = getAuthenticatedSession(request);
+    if (!session) {
       return NextResponse.json(
-        { error: "Unauthorized: Sesi tidak ditemukan. Silakan login terlebih dahulu." },
-        { status: 401 }
+        {
+          error:
+            "Unauthorized: Sesi tidak valid atau telah berakhir. Silakan login terlebih dahulu.",
+        },
+        { status: 401 },
       );
     }
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const idParam = searchParams.get("id");
 
-    if (!id) {
-      return NextResponse.json(
-        { error: "Parameter id wajib disertakan." },
-        { status: 400 }
-      );
+    let targetId = session.id;
+    if (idParam !== null && idParam !== "") {
+      if (!/^[1-9]\d*$/.test(idParam)) {
+        return NextResponse.json(
+          { error: "Parameter id tidak valid." },
+          { status: 400 },
+        );
+      }
+
+      const parsedId = Number(idParam);
+      if (parsedId !== session.id) {
+        return NextResponse.json(
+          {
+            error:
+              "Forbidden: Akses ditolak. Anda tidak memiliki izin untuk melihat profil pengguna lain.",
+          },
+          { status: 403 },
+        );
+      }
+      targetId = parsedId;
     }
 
-    // DELIBERATELY VULNERABLE TO IDOR (Insecure Direct Object Reference):
-    // Fetches the entire profile using query parameter 'id' directly without verifying
-    // if 'id' matches the logged-in session_user_id or role permissions.
-    const user = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as
-      | User
-      | undefined;
+    const user = db
+      .prepare(
+        "SELECT id, username, full_name, nim, gpa, semester_gpas, role, secret_note FROM users WHERE id = ?",
+      )
+      .get(targetId) as PublicUser | undefined;
 
     if (!user) {
       return NextResponse.json(
         { error: "Data pengguna tidak ditemukan." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ user });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errorMsg }, { status: 500 });
+  } catch (err) {
+    console.error("Profile fetch error:", err);
+    return NextResponse.json(
+      { error: "Terjadi kesalahan pada server." },
+      { status: 500 },
+    );
   }
 }

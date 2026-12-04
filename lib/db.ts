@@ -1,11 +1,12 @@
 import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
+import { hashPassword } from "@/lib/password";
 
-export interface User {
+/** Publicly safe user profile fields exposed to authenticated clients. */
+export interface PublicUser {
   id: number;
   username: string;
-  password: string;
   full_name: string;
   nim: string;
   gpa: string;
@@ -14,8 +15,12 @@ export interface User {
   secret_note: string;
 }
 
-// In Vercel / AWS Lambda, root directory is read-only.
-// Use /tmp for writable SQLite database.
+/** Full database record for a user, including the stored password hash. */
+export interface User extends PublicUser {
+  password: string;
+}
+
+// Serverless environments (Vercel/Lambda) mount the project root read-only; /tmp is writable.
 const isVercel = Boolean(
   process.env.VERCEL ||
   process.env.AWS_LAMBDA_FUNCTION_NAME ||
@@ -34,7 +39,7 @@ function initDb(): Database.Database {
     try {
       fs.mkdirSync(dbDir, { recursive: true });
     } catch {
-      // Ignore directory already exists
+      // Ignore concurrent directory creation across warm invocations
     }
   }
 
@@ -46,7 +51,6 @@ function initDb(): Database.Database {
     database.pragma("journal_mode = DELETE");
   }
 
-  // Check if users table exists and has the semester_gpas column
   const tableCheck = database
     .prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='users'",
@@ -65,7 +69,6 @@ function initDb(): Database.Database {
     }
   }
 
-  // Create table users if it doesn't exist
   database.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,7 +83,6 @@ function initDb(): Database.Database {
     );
   `);
 
-  // Check if users table has the 21 dummy accounts
   const countStmt = database.prepare("SELECT COUNT(*) as count FROM users");
   const result = countStmt.get() as { count: number };
 
@@ -328,16 +330,45 @@ function initDb(): Database.Database {
 
     const insertMany = database.transaction((users: typeof dummyVictims) => {
       for (const u of users) {
-        insertStmt.run(u);
+        insertStmt.run({
+          ...u,
+          password: hashPassword(u.password),
+        });
       }
     });
 
     insertMany(dummyVictims);
+  } else {
+    // Upgrade any legacy plaintext passwords on existing local databases
+    const plaintextRows = database
+      .prepare(
+        "SELECT id, password FROM users WHERE password NOT LIKE 'scrypt$%'",
+      )
+      .all() as Array<{ id: number; password: string }>;
+
+    if (plaintextRows.length > 0) {
+      const updateStmt = database.prepare(
+        "UPDATE users SET password = ? WHERE id = ?",
+      );
+      const migratePasswords = database.transaction(
+        (rows: typeof plaintextRows) => {
+          for (const row of rows) {
+            updateStmt.run(hashPassword(row.password), row.id);
+          }
+        },
+      );
+      migratePasswords(plaintextRows);
+    }
   }
 
   return database;
 }
 
+/**
+ * Returns the singleton SQLite database connection, initializing and seeding it on first access.
+ *
+ * @returns Initialized `better-sqlite3` database instance.
+ */
 export function getDb(): Database.Database {
   if (!globalThis.__sqlite_db) {
     globalThis.__sqlite_db = initDb();
@@ -345,7 +376,7 @@ export function getDb(): Database.Database {
   return globalThis.__sqlite_db;
 }
 
-// Lazy proxy so that database initialization only executes on demand
+/** Lazy proxy deferring SQLite initialization until the first database operation. */
 export const db = new Proxy({} as Database.Database, {
   get(_target, prop) {
     const instance = getDb() as unknown as Record<string | symbol, unknown>;

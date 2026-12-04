@@ -18,9 +18,17 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "KEAMANAN JARINGAN 25 | Portal Kemjar & Pentest Lab",
-  description: "Portal Akademik & Simulasi Penetration Testing Keamanan Jaringan 25",
+  description:
+    "Portal Akademik & Simulasi Penetration Testing Keamanan Jaringan 25",
 };
 
+/**
+ * Root application layout configuring typography and global dark theme styling.
+ *
+ * @param props - Layout properties.
+ * @param props.children - Nested route elements to render.
+ * @returns Root HTML document structure.
+ */
 export default function RootLayout({
   children,
 }: {
