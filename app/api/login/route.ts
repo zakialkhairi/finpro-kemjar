@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, User } from "@/lib/db";
 
+/**
+ * Authenticates a user against the SQLite database and sets session cookies.
+ * Intentionally vulnerable to SQL injection for penetration testing lab exercises.
+ *
+ * @param request - Incoming HTTP request containing JSON `{ username, password }`.
+ * @returns JSON response with user metadata (`200`), or an error response (`401`/`500`) including the executed query.
+ */
 export async function POST(request: NextRequest) {
   let executedQuery = "";
   try {
@@ -20,7 +27,7 @@ export async function POST(request: NextRequest) {
           error: "Invalid username or password",
           executedQuery,
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -36,7 +43,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Set session cookies
     response.cookies.set("session_user_id", String(user.id), {
       path: "/",
       httpOnly: false,
@@ -58,7 +64,7 @@ export async function POST(request: NextRequest) {
         error: errorMsg,
         executedQuery,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

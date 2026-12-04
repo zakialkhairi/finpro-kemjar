@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 
+/**
+ * Terminates the active session by expiring authentication cookies.
+ *
+ * @returns JSON confirmation response (`200`) with cleared session cookies.
+ */
 export async function POST() {
   const response = NextResponse.json({
     success: true,

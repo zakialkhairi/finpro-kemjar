@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
 
+/** Represents a user record stored in the SQLite `users` table. */
 export interface User {
   id: number;
   username: string;
@@ -14,8 +15,7 @@ export interface User {
   secret_note: string;
 }
 
-// In Vercel / AWS Lambda, root directory is read-only.
-// Use /tmp for writable SQLite database.
+// Serverless environments (Vercel/Lambda) mount the project root read-only; /tmp is writable.
 const isVercel = Boolean(
   process.env.VERCEL ||
   process.env.AWS_LAMBDA_FUNCTION_NAME ||
@@ -46,7 +46,6 @@ function initDb(): Database.Database {
     database.pragma("journal_mode = DELETE");
   }
 
-  // Check if users table exists and has the semester_gpas column
   const tableCheck = database
     .prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='users'",
@@ -65,7 +64,6 @@ function initDb(): Database.Database {
     }
   }
 
-  // Create table users if it doesn't exist
   database.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,7 +78,6 @@ function initDb(): Database.Database {
     );
   `);
 
-  // Check if users table has the 21 dummy accounts
   const countStmt = database.prepare("SELECT COUNT(*) as count FROM users");
   const result = countStmt.get() as { count: number };
 
@@ -338,6 +335,11 @@ function initDb(): Database.Database {
   return database;
 }
 
+/**
+ * Returns the singleton SQLite database connection, initializing and seeding it on first access.
+ *
+ * @returns Initialized `better-sqlite3` database instance.
+ */
 export function getDb(): Database.Database {
   if (!globalThis.__sqlite_db) {
     globalThis.__sqlite_db = initDb();
@@ -345,7 +347,7 @@ export function getDb(): Database.Database {
   return globalThis.__sqlite_db;
 }
 
-// Lazy proxy so that database initialization only executes on demand
+/** Lazy proxy deferring SQLite initialization until the first database operation. */
 export const db = new Proxy({} as Database.Database, {
   get(_target, prop) {
     const instance = getDb() as unknown as Record<string | symbol, unknown>;

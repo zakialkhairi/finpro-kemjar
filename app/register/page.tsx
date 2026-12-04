@@ -13,6 +13,11 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
+/**
+ * Student registration page component submitting new account credentials.
+ *
+ * @returns Rendered registration form view.
+ */
 export default function RegisterPage() {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -87,7 +92,6 @@ export default function RegisterPage() {
   return (
     <main className="min-h-screen w-full flex items-center justify-center p-4 bg-[#0A0A0B]">
       <div className="w-full max-w-md bg-[#141416] border border-[#27272A] rounded-xl p-8 shadow-2xl">
-        {/* Brand / Header */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="w-12 h-12 rounded-lg bg-[#18181B] border border-[#27272A] flex items-center justify-center mb-3">
             <UserPlus className="w-6 h-6 text-[#E4E4E7]" />
@@ -100,7 +104,6 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {/* Success Message */}
         {successMessage && (
           <div className="mb-5 p-3.5 rounded-lg bg-[#0F291E] border border-[#166534] text-[#4ADE80] flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-[#22C55E]" />
@@ -108,7 +111,6 @@ export default function RegisterPage() {
           </div>
         )}
 
-        {/* Error Box */}
         {errorMessage && (
           <div className="mb-5 p-3.5 rounded-lg bg-[#1C1012] border border-[#7F1D1D] text-[#F87171]">
             <div className="flex items-start gap-2.5">
@@ -125,7 +127,6 @@ export default function RegisterPage() {
           </div>
         )}
 
-        {/* Registration Form */}
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-[#A1A1AA] uppercase tracking-wider mb-1.5 font-heading">
@@ -221,7 +222,6 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={isLoading}
@@ -235,7 +235,6 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        {/* Footer Link back to Login */}
         <div className="mt-6 pt-5 border-t border-[#27272A] text-center">
           <Link
             href="/"

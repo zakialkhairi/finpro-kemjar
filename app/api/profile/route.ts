@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, User } from "@/lib/db";
 
+/**
+ * Retrieves a user profile by query parameter `id`.
+ * Intentionally vulnerable to IDOR (Insecure Direct Object Reference) for lab exercises.
+ *
+ * @param request - Incoming HTTP request with `id` query parameter and `session_user_id` cookie.
+ * @returns JSON response containing the requested user record (`200`), or `400`/`401`/`404`/`500`.
+ */
 export async function GET(request: NextRequest) {
   try {
-    // Only check if session_user_id cookie exists
     const sessionCookie = request.cookies.get("session_user_id");
     if (!sessionCookie || !sessionCookie.value) {
       return NextResponse.json(
-        { error: "Unauthorized: Sesi tidak ditemukan. Silakan login terlebih dahulu." },
-        { status: 401 }
+        {
+          error:
+            "Unauthorized: Sesi tidak ditemukan. Silakan login terlebih dahulu.",
+        },
+        { status: 401 },
       );
     }
 
@@ -18,7 +27,7 @@ export async function GET(request: NextRequest) {
     if (!id) {
       return NextResponse.json(
         { error: "Parameter id wajib disertakan." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -32,7 +41,7 @@ export async function GET(request: NextRequest) {
     if (!user) {
       return NextResponse.json(
         { error: "Data pengguna tidak ditemukan." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 

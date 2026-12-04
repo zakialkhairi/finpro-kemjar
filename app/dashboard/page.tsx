@@ -34,6 +34,12 @@ interface SearchRow {
   [key: string]: unknown;
 }
 
+/**
+ * Parses serialized semester GPA strings (JSON or comma-separated) into a 4-semester map.
+ *
+ * @param raw - Serialized `semester_gpas` field from the user profile.
+ * @returns Object containing formatted GPA values for `sem1` through `sem4`.
+ */
 function parseSemesterGpas(raw: string | undefined): {
   sem1: string;
   sem2: string;
@@ -60,12 +66,17 @@ function parseSemesterGpas(raw: string | undefined): {
   }
 }
 
+/**
+ * Authenticated dashboard content displaying the target profile by URL `id`
+ * and rendering the directory search panel when viewing an administrator profile.
+ *
+ * @returns Dashboard view component.
+ */
 function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const profileId = searchParams.get("id");
 
-  // Profile State
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [settledProfileId, setSettledProfileId] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -75,12 +86,17 @@ function DashboardContent() {
     ? "Parameter id tidak ditemukan pada URL."
     : profileError;
 
-  // Search State (for Admin view)
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchRow[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
+  /**
+   * Queries the directory search endpoint with the provided search term.
+   *
+   * @param q - Search string or SQL payload forwarded to `/api/search`.
+   * @returns Object containing result rows and an optional error message.
+   */
   const fetchSearchResults = useCallback(async (q: string) => {
     const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
     const text = await res.text();
@@ -108,7 +124,6 @@ function DashboardContent() {
     };
   }, []);
 
-  // Fetch Profile data from /api/profile?id=...
   useEffect(() => {
     if (!profileId) return;
     let cancelled = false;
@@ -166,7 +181,6 @@ function DashboardContent() {
     };
   }, [profileId, router]);
 
-  // Search API Call (Admin Only)
   const handleSearch = async (e?: React.FormEvent, customQuery?: string) => {
     if (e) e.preventDefault();
     const q = customQuery !== undefined ? customQuery : searchQuery;
@@ -187,7 +201,6 @@ function DashboardContent() {
     }
   };
 
-  // Initial search load for admin
   useEffect(() => {
     if (profile?.role !== "admin") return;
     let cancelled = false;
@@ -213,7 +226,6 @@ function DashboardContent() {
     };
   }, [profile?.role, fetchSearchResults]);
 
-  // Logout handler
   const handleLogout = async () => {
     try {
       await fetch("/api/logout", { method: "POST" });
@@ -229,7 +241,6 @@ function DashboardContent() {
 
   return (
     <div className="min-h-screen bg-[#0A0A0B] text-[#F4F4F5] flex flex-col">
-      {/* Top Navbar */}
       <header className="border-b border-[#27272A] bg-[#141416] sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -258,9 +269,7 @@ function DashboardContent() {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Profile Section Header */}
         <div>
           <h2 className="text-xl font-bold font-heading text-[#F4F4F5] flex items-center gap-2">
             <User className="w-5 h-5 text-[#A1A1AA]" />
@@ -273,7 +282,6 @@ function DashboardContent() {
           </p>
         </div>
 
-        {/* Profile Card & Details */}
         {profileLoading ? (
           <div className="bg-[#141416] border border-[#27272A] rounded-xl p-8 text-center">
             <p className="text-sm text-[#A1A1AA] font-mono font-mono-data">
@@ -296,10 +304,8 @@ function DashboardContent() {
           </div>
         ) : profile ? (
           <div className="space-y-6">
-            {/* Identity Card */}
             <div className="bg-[#141416] border border-[#27272A] rounded-xl p-6 shadow-xl space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {/* ID */}
                 <div className="bg-[#0D0D0F] border border-[#27272A] p-4 rounded-lg">
                   <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider block mb-1">
                     User ID
@@ -309,7 +315,6 @@ function DashboardContent() {
                   </span>
                 </div>
 
-                {/* Nama Lengkap */}
                 <div className="bg-[#0D0D0F] border border-[#27272A] p-4 rounded-lg md:col-span-2">
                   <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider block mb-1">
                     Nama Lengkap
@@ -322,7 +327,6 @@ function DashboardContent() {
                   </span>
                 </div>
 
-                {/* Role Badge */}
                 <div className="bg-[#0D0D0F] border border-[#27272A] p-4 rounded-lg">
                   <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider block mb-1">
                     Peran / Role
@@ -339,9 +343,7 @@ function DashboardContent() {
                 </div>
               </div>
 
-              {/* Academic Metrics Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* NIM */}
                 <div className="bg-[#0D0D0F] border border-[#27272A] p-4 rounded-lg flex items-center justify-between">
                   <div>
                     <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider block mb-1">
@@ -354,7 +356,6 @@ function DashboardContent() {
                   <GraduationCap className="w-8 h-8 text-[#27272A]" />
                 </div>
 
-                {/* Cumulative GPA */}
                 <div className="bg-[#0D0D0F] border border-[#27272A] p-4 rounded-lg flex items-center justify-between">
                   <div>
                     <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider block mb-1">
@@ -368,7 +369,6 @@ function DashboardContent() {
                 </div>
               </div>
 
-              {/* Secret Note Container */}
               <div className="bg-[#0D0D0F] border border-[#27272A] p-5 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <Lock className="w-4 h-4 text-[#A1A1AA]" />
@@ -384,8 +384,6 @@ function DashboardContent() {
               </div>
             </div>
 
-            {/* ROLE-BASED VIEW 1: MAHASISWA ROLE VIEW */}
-            {/* Displays Semester GPAs Table, NO Search Directory */}
             {profile.role === "mahasiswa" && (
               <section className="bg-[#141416] border border-[#27272A] rounded-xl p-6 shadow-xl space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-2">
@@ -404,7 +402,6 @@ function DashboardContent() {
                   1 sampai 4.
                 </p>
 
-                {/* Semester GPAs 4-Column Grid & Table */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   <div className="bg-[#0D0D0F] border border-[#27272A] p-4 rounded-lg text-center">
                     <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider block mb-1">
@@ -450,8 +447,6 @@ function DashboardContent() {
               </section>
             )}
 
-            {/* ROLE-BASED VIEW 2: ADMIN ROLE VIEW */}
-            {/* Displays Directory Search Panel (UNION SELECT Target) ONLY for Admin */}
             {profile.role === "admin" && (
               <section className="bg-[#141416] border border-[#27272A] rounded-xl p-6 shadow-xl space-y-6">
                 <div>
@@ -472,7 +467,6 @@ function DashboardContent() {
                   </p>
                 </div>
 
-                {/* Search Bar Form */}
                 <form onSubmit={(e) => handleSearch(e)} className="flex gap-2">
                   <div className="relative flex-1">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71717A]">
@@ -501,7 +495,6 @@ function DashboardContent() {
                   </button>
                 </form>
 
-                {/* Raw SQL Error Box */}
                 {searchError && (
                   <div className="p-4 rounded-lg bg-[#1C1012] border border-[#7F1D1D] text-[#F87171]">
                     <div className="flex items-start gap-2.5">
@@ -518,7 +511,6 @@ function DashboardContent() {
                   </div>
                 )}
 
-                {/* 3-Column Results Table */}
                 <div className="overflow-x-auto border border-[#27272A] rounded-lg">
                   <table className="w-full text-left border-collapse">
                     <thead>
@@ -583,6 +575,11 @@ function DashboardContent() {
   );
 }
 
+/**
+ * Dashboard page wrapper providing a Suspense boundary for URL search parameter access.
+ *
+ * @returns Dashboard page wrapped in React `Suspense`.
+ */
 export default function DashboardPage() {
   return (
     <Suspense

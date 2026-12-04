@@ -12,6 +12,12 @@ import {
   Terminal,
 } from "lucide-react";
 
+/**
+ * Login page component handling credential submission, SQL query log display,
+ * and redirection to the user dashboard.
+ *
+ * @returns Rendered login form view.
+ */
 export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
@@ -27,7 +33,6 @@ export default function LoginPage() {
     setIsLoading(true);
     setRawError(null);
 
-    // Compute expected query for instant feedback
     const fallbackQuery = `SELECT * FROM users WHERE username = '${username}' AND password = '${password}'`;
 
     try {
@@ -61,8 +66,6 @@ export default function LoginPage() {
         return;
       }
 
-      // If success, cookies session_user_id & session_role are set automatically
-      // Reset state before redirecting to /dashboard?id=<user.id>
       setIsLoading(false);
       setUsername("");
       setPassword("");
@@ -83,7 +86,6 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen w-full flex items-center justify-center p-4 bg-[#0A0A0B]">
       <div className="w-full max-w-md bg-[#141416] border border-[#27272A] rounded-xl p-8 shadow-2xl">
-        {/* Brand / Academic Header */}
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-12 h-12 rounded-lg bg-[#18181B] border border-[#27272A] flex items-center justify-center mb-4">
             <Shield className="w-6 h-6 text-[#E4E4E7]" />
@@ -96,7 +98,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Error Box (displays raw error message from backend) */}
         {rawError && (
           <div className="mb-6 p-4 rounded-lg bg-[#1C1012] border border-[#7F1D1D] text-[#F87171]">
             <div className="flex items-start gap-2.5">
@@ -113,7 +114,6 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5">
           <div>
             <label className="block text-xs font-medium text-[#A1A1AA] uppercase tracking-wider mb-2 font-heading">
@@ -153,7 +153,6 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Primary Button */}
           <button
             type="submit"
             disabled={isLoading}
@@ -170,7 +169,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Executed SQL Query Box (Pentest Demonstration) */}
         {lastExecutedQuery && (
           <div className="mt-6 p-3.5 rounded-lg bg-[#0D0D0F] border border-[#27272A]">
             <div className="flex items-center gap-1.5 text-xs text-[#A1A1AA] font-mono font-mono-data mb-1.5">
@@ -185,7 +183,6 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Footer Link to Register */}
         <div className="mt-8 pt-6 border-t border-[#27272A] text-center">
           <p className="text-xs text-[#71717A]">
             Belum memiliki akun mahasiswa?{" "}
@@ -198,7 +195,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Security Lab Badge */}
         <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-[#52525B] font-mono font-mono-data">
           <Terminal className="w-3.5 h-3.5 text-[#52525B]" />
           <span>Keamanan Jaringan 25 Security Lab Environment</span>
